@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import 'blockly/python';
 import 'blockly/javascript';
 import "./index.css";
+import "./accesibilidad/accesibilidad.css";
 import App from "./App";
 import reportWebVitals from "./reportWebVitals";
 import { AuthProvider } from "./auth/AuthContext";

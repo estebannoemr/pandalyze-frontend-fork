@@ -1,0 +1,135 @@
+/* ============================================================
+   Accesibilidad global (WCAG 2.2 AA)
+   Se importa en index.js y se aplica a toda la app.
+   ============================================================ */
+
+/* Foco visible y consistente para teclado en todos los controles.
+   :focus-visible no aparece al hacer click con el mouse. */
+:focus-visible {
+  outline: 3px solid #0a3d91 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px #ffffff !important;
+}
+
+/* Contenedores que reciben foco por programa (diálogos, paneles) no
+   necesitan el anillo: el foco se movió ahí sólo para que el lector
+   de pantalla anuncie su contenido. */
+[role="dialog"][tabindex="-1"]:focus,
+[role="dialog"][tabindex="-1"]:focus-visible,
+main[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus-visible,
+[role="tabpanel"][tabindex="-1"]:focus,
+[role="tabpanel"][tabindex="-1"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Enlace "Saltar al contenido": invisible hasta que recibe foco. */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 100000;
+  padding: 10px 16px;
+  background: #0a3d91;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 6px;
+  text-decoration: underline;
+}
+.skip-link:focus {
+  top: 8px;
+  color: #ffffff;
+}
+
+/* Inputs de archivo: se ocultan visualmente pero siguen siendo
+   alcanzables con Tab. El <label> que viene después hace de botón
+   y muestra el foco del input. */
+.a11y-file-input {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+.a11y-file-input:focus-visible + label {
+  outline: 3px solid #0a3d91;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #ffffff;
+}
+
+/* Botones de Bootstrap con contraste insuficiente (texto amarillo sobre
+   blanco ≈ 1.6:1). Se oscurece el texto manteniendo el color de marca. */
+.btn-outline-warning {
+  --bs-btn-color: #664d03;
+  --bs-btn-border-color: #b38600;
+  --bs-btn-hover-color: #000;
+  --bs-btn-active-color: #000;
+}
+
+/* Encabezados de tabla ordenables: el <th> lleva aria-sort y adentro hay
+   un <button> real (alcanzable con Tab y activable con Enter/Espacio). */
+.a11y-sort-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+.a11y-sort-btn:hover {
+  text-decoration: underline;
+}
+
+/* Gráficos accesibles: tabla de datos desplegable bajo cada gráfico. */
+.a11y-plot {
+  margin: 0;
+}
+.a11y-plot-data {
+  margin: 6px 4px 4px;
+  font-size: 0.9rem;
+}
+.a11y-plot-data summary {
+  cursor: pointer;
+  color: #0a58ca;
+  text-decoration: underline;
+}
+.a11y-plot-table-wrap {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 6px;
+}
+.a11y-plot-table caption {
+  caption-side: top;
+  color: #212529;
+  font-weight: 600;
+}
+
+/* Respetar "reducir movimiento" del sistema operativo. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Modo de alto contraste de Windows: mantener bordes y foco visibles. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid CanvasText !important;
+  }
+  .app-tab.active,
+  .auth-tab.active,
+  .teacher-subtab.active {
+    border: 2px solid CanvasText;
+  }
+}
