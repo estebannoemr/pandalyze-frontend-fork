@@ -21,6 +21,12 @@ import { NavigationController } from "@blockly/keyboard-navigation";
 // atajos de teclado globales de Blockly y no se puede llamar dos veces.
 let navigationController = null;
 
+// Navegación con teclado del editor de bloques: DESACTIVADA por ahora.
+// No se borró nada: el plugin sigue instalado y la ayuda de atajos está
+// abajo. Para volver a mostrar el botón "Navegar bloques con teclado" y
+// habilitar Ctrl+Shift+K, cambiar este valor a true.
+const NAVEGACION_TECLADO_HABILITADA = false;
+
 // Atajos que se muestran en la ayuda "Atajos de teclado".
 const ATAJOS_TECLADO = [
   ["Ctrl + Shift + K", "Activar o desactivar la navegación con teclado."],
@@ -77,11 +83,13 @@ const BlocksEditor = ({ updateCode, isLoading, setIsLoading }) => {
       },
     });
 
-    if (!navigationController) {
-      navigationController = new NavigationController();
-      navigationController.init();
+    if (NAVEGACION_TECLADO_HABILITADA) {
+      if (!navigationController) {
+        navigationController = new NavigationController();
+        navigationController.init();
+      }
+      navigationController.addWorkspace(workspace);
     }
-    navigationController.addWorkspace(workspace);
 
     //TODO: falta hacer el remove del event en algun lado por ahí
     document.addEventListener("mousemove", handleMouseMove);
@@ -224,6 +232,7 @@ const BlocksEditor = ({ updateCode, isLoading, setIsLoading }) => {
         />
         <WorkspaceJsonUploader isLoading={isLoading} setIsLoading={setIsLoading} />
       </div>
+      {NAVEGACION_TECLADO_HABILITADA && (
       <div className="keyboard-nav-bar">
         <button
           type="button"
@@ -253,6 +262,7 @@ const BlocksEditor = ({ updateCode, isLoading, setIsLoading }) => {
           </dl>
         </details>
       </div>
+      )}
       <div
         id="blocklyDiv"
         role="region"

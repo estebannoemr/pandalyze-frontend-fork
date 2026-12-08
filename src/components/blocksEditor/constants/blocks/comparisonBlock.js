@@ -48,7 +48,15 @@ export const initComparisonBlock = () => {
         pythonGenerator.ORDER_NONE
       ) || 0;
     // var comparisonCode = `${dataFrameValue}[${columnNameValue} ${operator} ${rightValue}]`;
-    var comparisonCode = `${dataFrameValue}[${dataFrameValue}[${columnNameValue}] ${operator} ${rightValue}]`;
+    // La columna puede venir como texto ("Superficie") o como bloque de
+    // columna (df["Superficie"]), que es el formato de los ejemplos y de los
+    // .pdlz guardados antes del cambio. En ese caso ya es una Serie y no se
+    // vuelve a indexar: df[df[df["col"]] > n] daba KeyError.
+    var columnBlock = block.getInputTargetBlock("columnNameValue");
+    var columnIsSeries = columnBlock && columnBlock.type === "property";
+    var comparisonCode = columnIsSeries
+      ? `${dataFrameValue}[${columnNameValue} ${operator} ${rightValue}]`
+      : `${dataFrameValue}[${dataFrameValue}[${columnNameValue}] ${operator} ${rightValue}]`;
 
     return [comparisonCode, pythonGenerator.ORDER_FUNCTION_CALL];
   };

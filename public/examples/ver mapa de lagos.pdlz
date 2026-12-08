@@ -30,6 +30,11 @@
             "id": "EFoKIWE/2A$zDXWJ)P8L",
             "x": 215,
             "y": 104,
+            "extraState": {
+              "lat": "lat",
+              "long": "lng",
+              "category": "Nombre"
+            },
             "inputs": {
               "DATAFRAME": {
                 "block": {
@@ -37,99 +42,6 @@
                   "id": "!NCc9^o,HZFrm-h96;K:",
                   "fields": {
                     "csvOptions": "3521542555"
-                  }
-                }
-              },
-              "LAT": {
-                "block": {
-                  "type": "get_column_name",
-                  "id": "+e4~(Ba2c,Az{)Bud]DR",
-                  "inputs": {
-                    "COLUMN_SERIES": {
-                      "block": {
-                        "type": "property",
-                        "id": "I[10lpNp}/0N1KU$z|m7",
-                        "extraState": {
-                          "selectedOption": "lat"
-                        },
-                        "fields": {
-                          "dropdown": "lat"
-                        },
-                        "inputs": {
-                          "blockInput": {
-                            "block": {
-                              "type": "read_csv",
-                              "id": "R9Eh,/?@j~p3KD]5=2oS",
-                              "fields": {
-                                "csvOptions": "3521542555"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "LONG": {
-                "block": {
-                  "type": "get_column_name",
-                  "id": "+5`d-6#n?r[-jv%O5.O8",
-                  "inputs": {
-                    "COLUMN_SERIES": {
-                      "block": {
-                        "type": "property",
-                        "id": "r13{ENVrv.ddDj9NQ6@!",
-                        "extraState": {
-                          "selectedOption": "lng"
-                        },
-                        "fields": {
-                          "dropdown": "lng"
-                        },
-                        "inputs": {
-                          "blockInput": {
-                            "block": {
-                              "type": "read_csv",
-                              "id": "9Amqk*#/LE78ekXjo;U`",
-                              "fields": {
-                                "csvOptions": "3521542555"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "CATEGORY": {
-                "block": {
-                  "type": "get_column_name",
-                  "id": "Qc/E1#zCACdKE4nFd@Q4",
-                  "inputs": {
-                    "COLUMN_SERIES": {
-                      "block": {
-                        "type": "property",
-                        "id": "13FN}$yZ|%=}=Qy-Kq^1",
-                        "extraState": {
-                          "selectedOption": "Nombre"
-                        },
-                        "fields": {
-                          "dropdown": "Nombre"
-                        },
-                        "inputs": {
-                          "blockInput": {
-                            "block": {
-                              "type": "read_csv",
-                              "id": "1`z3%4tspXMt(J})g}XC",
-                              "fields": {
-                                "csvOptions": "3521542555"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
                   }
                 }
               }
