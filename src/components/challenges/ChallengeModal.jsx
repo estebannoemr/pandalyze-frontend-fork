@@ -77,6 +77,23 @@ const ChallengeModal = ({
   const [lastVerifiedOutput, setLastVerifiedOutput] = useState(null);
   const [minimized, setMinimized] = useState(false);
 
+  // Foco: al abrir el desafío el foco va al panel (el botón "Comenzar"
+  // desaparece al cambiar de pestaña); al minimizar/expandir, al botón
+  // que reemplaza al que se acaba de usar.
+  const panelRef = useRef(null);
+  const minimizeBtnRef = useRef(null);
+  const expandBtnRef = useRef(null);
+  const montadoRef = useRef(false);
+  useEffect(() => {
+    if (!montadoRef.current) {
+      montadoRef.current = true;
+      if (panelRef.current) panelRef.current.focus({ preventScroll: true });
+      return;
+    }
+    const destino = minimized ? expandBtnRef.current : minimizeBtnRef.current;
+    if (destino) destino.focus();
+  }, [minimized]);
+
   // Countdown visible para desafíos contrarreloj. Sólo se activa si el
   // desafío trae ``time_limit_seconds``. El reloj arranca en cuanto el
   // CSV está listo y se detiene al aprobar / cerrar / agotarse.
@@ -140,6 +157,21 @@ const ChallengeModal = ({
     return "challenge-timer";
   })();
 
+  // Avisos de tiempo para lectores de pantalla: el reloj visible no se
+  // anuncia cada segundo (sería invasivo), sólo en estos momentos.
+  const textoAvisoTiempo = !timeLimit
+    ? ""
+    : timeUp
+    ? "Se acabó el tiempo."
+    : secondsLeft !== timeLimit && [60, 30, 10].includes(secondsLeft)
+    ? `Quedan ${secondsLeft} segundos.`
+    : "";
+  const avisoTiempo = (
+    <span className="visually-hidden" aria-live="assertive" aria-atomic="true">
+      {textoAvisoTiempo}
+    </span>
+  );
+
   // Acumular active_seconds al desmontar/cambiar de desafío.
   useEffect(() => {
     const cid = challenge?.id;
@@ -173,6 +205,13 @@ const ChallengeModal = ({
   const csvReady = csvStatus === "ready";
   const canVerify =
     csvReady && hasNewOutput && phase !== "validating" && !timeUp;
+  const motivoNoVerificar = timeUp
+    ? "Se acabó el tiempo."
+    : !csvReady
+    ? "Esperá a que cargue el dataset."
+    : !hasNewOutput
+    ? "Para verificar, ejecutá el código con \"Ejecutar código\"."
+    : "";
 
   // Descarga autenticada del CSV (el endpoint requiere JWT).
   const handleDownloadCsv = useCallback(async () => {
@@ -262,32 +301,48 @@ const ChallengeModal = ({
   // Si está minimizado sólo mostramos la cabecera
   if (minimized) {
     return (
-      <div className="challenge-modal minimized" role="dialog" aria-live="polite">
+      <div
+        className="challenge-modal minimized"
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="challenge-modal-title"
+        ref={panelRef}
+        tabIndex={-1}
+      >
         <div className="challenge-modal-header">
-          <span className="challenge-modal-title">
-            🏆 {challenge.title}
-          </span>
+          <h2 className="challenge-modal-title" id="challenge-modal-title">
+            <span aria-hidden="true">🏆 </span>
+            <span className="visually-hidden">Desafío en curso: </span>
+            {challenge.title}
+          </h2>
           {timeLimit > 0 && (
-            <span className={timerClass} title="Tiempo restante">
-              ⏱ {formatTime(secondsLeft)}
+            <span className={timerClass} title="Tiempo restante" role="timer">
+              <span aria-hidden="true">⏱ </span>
+              <span className="visually-hidden">Tiempo restante: </span>
+              {formatTime(secondsLeft)}
             </span>
           )}
+          {avisoTiempo}
           <div className="challenge-modal-actions">
             <button
+              type="button"
+              ref={expandBtnRef}
               className="challenge-modal-icon-btn"
               onClick={() => setMinimized(false)}
               title="Expandir"
-              aria-label="Expandir"
+              aria-label="Expandir desafío"
+              aria-expanded="false"
             >
-              🔼
+              <span aria-hidden="true">🔼</span>
             </button>
             <button
+              type="button"
               className="challenge-modal-icon-btn"
               onClick={onClose}
               title="Cerrar"
-              aria-label="Cerrar"
+              aria-label="Cerrar desafío"
             >
-              ✖
+              <span aria-hidden="true">✖</span>
             </button>
           </div>
         </div>
@@ -296,37 +351,56 @@ const ChallengeModal = ({
   }
 
   return (
-    <div className="challenge-modal" role="dialog" aria-live="polite">
+    <div
+      className="challenge-modal"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="challenge-modal-title"
+      ref={panelRef}
+      tabIndex={-1}
+    >
       <div className="challenge-modal-header">
-        <div className="challenge-modal-title">🏆 {challenge.title}</div>
+        <h2 className="challenge-modal-title" id="challenge-modal-title">
+          <span aria-hidden="true">🏆 </span>
+          <span className="visually-hidden">Desafío en curso: </span>
+          {challenge.title}
+        </h2>
         <div className="challenge-modal-header-badges">
           <span
             className={`challenge-difficulty-badge difficulty-${challenge.difficulty}`}
           >
+            <span className="visually-hidden">Dificultad: </span>
             {DIFFICULTY_LABELS[challenge.difficulty] || challenge.difficulty}
           </span>
           {timeLimit > 0 && (
-            <span className={timerClass} title="Tiempo restante">
-              ⏱ {formatTime(secondsLeft)}
+            <span className={timerClass} title="Tiempo restante" role="timer">
+              <span aria-hidden="true">⏱ </span>
+              <span className="visually-hidden">Tiempo restante: </span>
+              {formatTime(secondsLeft)}
             </span>
           )}
+          {avisoTiempo}
         </div>
         <div className="challenge-modal-actions">
           <button
+            type="button"
+            ref={minimizeBtnRef}
             className="challenge-modal-icon-btn"
             onClick={() => setMinimized(true)}
             title="Minimizar"
-            aria-label="Minimizar"
+            aria-label="Minimizar desafío"
+            aria-expanded="true"
           >
-            🔽
+            <span aria-hidden="true">🔽</span>
           </button>
           <button
+            type="button"
             className="challenge-modal-icon-btn"
             onClick={onClose}
             title="Cerrar"
-            aria-label="Cerrar"
+            aria-label="Cerrar desafío"
           >
-            ✖
+            <span aria-hidden="true">✖</span>
           </button>
         </div>
       </div>
@@ -334,7 +408,7 @@ const ChallengeModal = ({
       <div className="challenge-modal-body">
         {/* Banner de "tiempo agotado" para desafíos contrarreloj */}
         {timeLimit > 0 && timeUp && phase !== "passed" && (
-          <div className="challenge-modal-result failed">
+          <div className="challenge-modal-result failed" role="alert">
             <div className="challenge-modal-result-title">
               ⏰ Se acabó el tiempo
             </div>
@@ -346,8 +420,8 @@ const ChallengeModal = ({
           </div>
         )}
 
-        {/* Estado del CSV cargado */}
-        <div className="challenge-modal-section">
+        {/* Estado del CSV cargado (región viva: anuncia cuando termina de cargar) */}
+        <div className="challenge-modal-section" role="status">
           {csvStatus === "loading" && (
             <div className="challenge-modal-dataset loading">
               ⏳ Cargando dataset <strong>{challenge.csv_filename}</strong>...
@@ -423,12 +497,15 @@ const ChallengeModal = ({
               target="_blank"
               rel="noopener noreferrer"
             >
-              Abrir recurso externo ↗
+              Abrir recurso externo <span aria-hidden="true">↗</span>
+              <span className="visually-hidden"> (se abre en otra pestaña)</span>
             </a>
           </details>
         )}
 
-        {/* Resultado */}
+        {/* Resultado: región viva siempre montada para que el lector
+            de pantalla anuncie el veredicto de cada verificación. */}
+        <div role="status" aria-live="polite">
         {result && (
           <div
             className={`challenge-modal-result ${
@@ -481,6 +558,7 @@ const ChallengeModal = ({
             )}
           </div>
         )}
+        </div>
 
         {/* Solución (alumno: tras 3 intentos fallidos o al rendirse; docente/admin: siempre) */}
         {(isStaff || attempts >= 3 || showSolution) && (
@@ -513,32 +591,33 @@ const ChallengeModal = ({
 
       <div className="challenge-modal-footer">
         <button
+          type="button"
           className="btn btn-success"
           onClick={handleVerify}
           disabled={!canVerify}
-          title={
-            timeUp
-              ? "Se acabó el tiempo"
-              : !csvReady
-              ? "Esperá a que cargue el dataset"
-              : !hasNewOutput
-              ? "Ejecutá el código y volvé a verificar"
-              : ""
-          }
+          aria-describedby={motivoNoVerificar ? "challenge-verify-hint" : undefined}
         >
-          ✔ Verificar respuesta
+          <span aria-hidden="true">✔ </span>Verificar respuesta
         </button>
         {attempts >= 2 && phase !== "passed" && (
           <button
+            type="button"
             className="btn btn-outline-warning"
             onClick={handleRevealSolution}
           >
-            🏳 Rendirse
+            <span aria-hidden="true">🏳 </span>Rendirse
           </button>
         )}
-        <button className="btn btn-outline-secondary" onClick={onClose}>
+        <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
           Cerrar
         </button>
+        {/* Antes el motivo estaba sólo en un tooltip (title), que no se
+            ve con teclado ni lo leen los lectores de pantalla. */}
+        {motivoNoVerificar && (
+          <p className="challenge-verify-hint" id="challenge-verify-hint">
+            {motivoNoVerificar}
+          </p>
+        )}
       </div>
     </div>
   );

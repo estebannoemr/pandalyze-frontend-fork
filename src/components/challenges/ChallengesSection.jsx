@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useState, useCallback, useId } from "react";
 import "./ChallengesSection.css";
 import GamificationProfile from "./GamificationProfile";
 import Leaderboard from "./Leaderboard";
@@ -59,17 +59,41 @@ const getEmptyChallengeForm = () => ({
 // Campo del formulario de desafíos: la etiqueta y la ayuda quedan siempre
 // visibles arriba del control (no dependen del placeholder, que desaparece
 // al escribir o al volver a editar un desafío ya cargado).
-const FormField = ({ label, help, optional, required, children }) => (
-  <label className="challenge-form-field">
-    <span className="challenge-form-label">
-      {label}
-      {required && <span className="challenge-form-required"> *</span>}
-      {optional && <span className="challenge-form-optional"> (opcional)</span>}
-    </span>
-    {help && <span className="challenge-form-help">{help}</span>}
-    {children}
-  </label>
-);
+// Campo de formulario accesible: el <label> nombra al control y la ayuda
+// se asocia con aria-describedby (antes todo estaba dentro del <label> y
+// el lector leía la ayuda completa como si fuera el nombre del campo).
+// El asterisco es visual: el control ya lleva el atributo `required`.
+const FormField = ({ label, help, optional, required, children }) => {
+  const baseId = useId();
+  const inputId = `${baseId}-input`;
+  const helpId = `${baseId}-help`;
+  const control = React.isValidElement(children)
+    ? React.cloneElement(children, {
+        id: children.props.id || inputId,
+        "aria-describedby": help ? helpId : undefined,
+      })
+    : children;
+  const controlId = React.isValidElement(children)
+    ? children.props.id || inputId
+    : undefined;
+  return (
+    <div className="challenge-form-field">
+      <label className="challenge-form-label" htmlFor={controlId}>
+        {label}
+        {required && (
+          <span className="challenge-form-required" aria-hidden="true"> *</span>
+        )}
+        {optional && <span className="challenge-form-optional"> (opcional)</span>}
+      </label>
+      {help && (
+        <span className="challenge-form-help" id={helpId}>
+          {help}
+        </span>
+      )}
+      {control}
+    </div>
+  );
+};
 
 const CATEGORY_OPTIONS = [
   "lectura",
@@ -283,6 +307,16 @@ const ChallengesSection = ({
     [challenges, editingChallengeId]
   );
 
+  // Al abrir el editor de un desafío (se dibuja debajo de la grilla), el
+  // foco va a su título para que el usuario de teclado no tenga que
+  // recorrer todas las tarjetas hasta encontrarlo.
+  const editingChallengeVisibleId = editingChallenge ? editingChallenge.id : null;
+  useEffect(() => {
+    if (!editingChallengeVisibleId) return;
+    const titulo = document.getElementById("challenge-edit-title");
+    if (titulo) titulo.focus();
+  }, [editingChallengeVisibleId]);
+
   // ------------------------------------------------------------------
   // Derivados de gamificación
   // ------------------------------------------------------------------
@@ -414,12 +448,13 @@ const ChallengesSection = ({
   }) => (
     <form className="challenge-create-form challenge-inline-editor" onSubmit={onSubmit}>
       <p className="challenge-form-intro">
-        Los campos marcados con <span className="challenge-form-required">*</span> son
-        obligatorios. El estudiante ve la consigna, las instrucciones, la pista y la
+        Los campos marcados con{" "}
+        <span className="challenge-form-required" aria-hidden="true">*</span>
+        <span className="visually-hidden">asterisco</span> son obligatorios. El estudiante ve la consigna, las instrucciones, la pista y la
         teoría; la solución y el resultado esperado se usan para corregir.
       </p>
 
-      <h5 className="challenge-form-section-title">1. Datos generales</h5>
+      <h4 className="challenge-form-section-title">1. Datos generales</h4>
       <div className="challenge-create-grid">
         <FormField
           label="Título"
@@ -498,7 +533,7 @@ const ChallengesSection = ({
         </FormField>
       </div>
 
-      <h5 className="challenge-form-section-title">2. Consigna</h5>
+      <h4 className="challenge-form-section-title">2. Consigna</h4>
       <FormField
         label="Consigna"
         required
@@ -548,9 +583,9 @@ const ChallengesSection = ({
         />
       </FormField>
 
-      <h5 className="challenge-form-section-title">3. Dataset</h5>
-      <div className="challenge-create-source-toggle">
-        <span className="challenge-form-label">¿De dónde sale el CSV?</span>
+      <h4 className="challenge-form-section-title">3. Dataset</h4>
+      <fieldset className="challenge-create-source-toggle">
+        <legend className="challenge-form-label">¿De dónde sale el CSV?</legend>
         <label>
           <input
             type="radio"
@@ -569,7 +604,7 @@ const ChallengesSection = ({
           />
           Usar un enlace (URL)
         </label>
-      </div>
+      </fieldset>
       <FormField
         label="Nombre del archivo CSV"
         required
@@ -642,7 +677,7 @@ const ChallengesSection = ({
         </FormField>
       )}
 
-      <h5 className="challenge-form-section-title">4. Corrección automática</h5>
+      <h4 className="challenge-form-section-title">4. Corrección automática</h4>
       <FormField
         label="Solución de referencia (Python)"
         required
@@ -674,7 +709,7 @@ const ChallengesSection = ({
         />
       </FormField>
 
-      <h5 className="challenge-form-section-title">5. Mensajes para el estudiante</h5>
+      <h4 className="challenge-form-section-title">5. Mensajes para el estudiante</h4>
       <FormField
         label="Mensaje cuando la respuesta es correcta"
         optional
@@ -707,8 +742,12 @@ const ChallengesSection = ({
         />
       </FormField>
 
-      {errorMessage && <div className="challenges-error">{errorMessage}</div>}
-      {okMessage && <div className="challenge-create-ok">{okMessage}</div>}
+      <div role="alert">
+        {errorMessage && <div className="challenges-error">{errorMessage}</div>}
+      </div>
+      <div role="status">
+        {okMessage && <div className="challenge-create-ok">{okMessage}</div>}
+      </div>
       <div className="challenge-create-actions challenge-create-actions-centered">
         <button
           className="btn btn-outline-secondary challenge-action-btn"
@@ -865,14 +904,22 @@ const ChallengesSection = ({
 
       {/* Filtros */}
       <div className="challenges-filters">
-        <div className="challenges-filter-group">
-          <span className="challenges-filter-label">Dificultad:</span>
+        <div
+          className="challenges-filter-group"
+          role="group"
+          aria-labelledby="challenges-filtro-dificultad"
+        >
+          <span className="challenges-filter-label" id="challenges-filtro-dificultad">
+            Dificultad:
+          </span>
           {["todos", "basico", "intermedio", "avanzado"].map((d) => (
             <button
               key={d}
+              type="button"
               className={`btn btn-sm challenges-filter-btn ${
                 difficultyFilter === d ? "active" : ""
               } difficulty-${d}`}
+              aria-pressed={difficultyFilter === d}
               onClick={() => setDifficultyFilter(d)}
             >
               {d === "todos" ? "Todos" : DIFFICULTY_LABELS[d]}
@@ -881,12 +928,20 @@ const ChallengesSection = ({
         </div>
 
         {categoriesPresent.length > 0 && (
-          <div className="challenges-filter-group">
-            <span className="challenges-filter-label">Categoría:</span>
+          <div
+            className="challenges-filter-group"
+            role="group"
+            aria-labelledby="challenges-filtro-categoria"
+          >
+            <span className="challenges-filter-label" id="challenges-filtro-categoria">
+              Categoría:
+            </span>
             <button
+              type="button"
               className={`btn btn-sm challenges-filter-btn ${
                 categoryFilter === "todos" ? "active" : ""
               }`}
+              aria-pressed={categoryFilter === "todos"}
               onClick={() => setCategoryFilter("todos")}
             >
               Todas
@@ -894,9 +949,11 @@ const ChallengesSection = ({
             {categoriesPresent.map((cat) => (
               <button
                 key={cat}
+                type="button"
                 className={`btn btn-sm challenges-filter-btn ${
                   categoryFilter === cat ? "active" : ""
                 }`}
+                aria-pressed={categoryFilter === cat}
                 onClick={() => setCategoryFilter(cat)}
               >
                 {CATEGORY_LABELS[cat] || cat}
@@ -938,6 +995,8 @@ const ChallengesSection = ({
               className="btn challenge-create-trigger"
               onClick={() => setShowCreateForm((v) => !v)}
               type="button"
+              aria-expanded={showCreateForm}
+              aria-controls="challenge-create-panel"
             >
               {showCreateForm ? "Ocultar creador" : "Crear nuevo desafío"}
             </button>
@@ -946,7 +1005,11 @@ const ChallengesSection = ({
       </div>
 
       {canCreateChallenge && showCreateForm && (
-        <div className="challenge-create-panel challenge-create-panel-inline">
+        <div
+          className="challenge-create-panel challenge-create-panel-inline"
+          id="challenge-create-panel"
+        >
+          <h3 className="visually-hidden">Nuevo desafío</h3>
           {renderChallengeEditor({
             formState: newChallenge,
             setFormState: setNewChallenge,
@@ -964,16 +1027,20 @@ const ChallengesSection = ({
       )}
 
       {/* Estados */}
-      {loading && (
-        <div className="challenges-loading">Cargando desafíos...</div>
-      )}
-      {errorMsg && <div className="challenges-error">{errorMsg}</div>}
+      <div role="status">
+        {loading && (
+          <div className="challenges-loading">Cargando desafíos...</div>
+        )}
+      </div>
+      <div role="alert">
+        {errorMsg && <div className="challenges-error">{errorMsg}</div>}
+      </div>
 
       {/* Secciones de desafíos por dificultad */}
       {!loading && !errorMsg && (
         <div>
           {filteredChallenges.length === 0 && challenges.length > 0 && (
-            <div className="challenges-empty">
+            <div className="challenges-empty" role="status">
               No hay desafíos para los filtros seleccionados.
             </div>
           )}
@@ -1015,16 +1082,27 @@ const ChallengesSection = ({
                                 className="challenge-time-badge"
                                 title="Desafío contrarreloj"
                               >
-                                ⏱ {Math.floor(challenge.time_limit_seconds / 60)}:
+                                <span aria-hidden="true">⏱ </span>
+                                <span className="visually-hidden">Contrarreloj: </span>
+                                {Math.floor(challenge.time_limit_seconds / 60)}:
                                 {String(challenge.time_limit_seconds % 60).padStart(2, "0")}
                               </span>
                             )}
                           </div>
 
-                          <h4 className="challenge-card-title">
-                            {completed && <span className="challenge-check">✅ </span>}
-                            {!unlocked && <span className="challenge-lock">🔒 </span>}
+                          <h4
+                            className="challenge-card-title"
+                            id={`challenge-title-${challenge.id}`}
+                          >
+                            {completed && (
+                              <span className="challenge-check" aria-hidden="true">✅ </span>
+                            )}
+                            {!unlocked && (
+                              <span className="challenge-lock" aria-hidden="true">🔒 </span>
+                            )}
                             {challenge.title}
+                            {completed && <span className="visually-hidden"> (completado)</span>}
+                            {!unlocked && <span className="visually-hidden"> (bloqueado)</span>}
                           </h4>
 
                           {challenge.category && (
@@ -1054,6 +1132,7 @@ const ChallengesSection = ({
                                     } btn-sm`}
                                     onClick={() => handleStart(challenge)}
                                     disabled={isActive}
+                                    aria-describedby={`challenge-title-${challenge.id}`}
                                   >
                                     {primaryLabel}
                                   </button>
@@ -1061,7 +1140,8 @@ const ChallengesSection = ({
                               })()
                             ) : (
                               <span className="challenge-locked-label">
-                                🔒 Desbloqueá completando niveles previos
+                                <span aria-hidden="true">🔒 </span>
+                                Desbloqueá completando niveles previos
                               </span>
                             )}
 
@@ -1071,6 +1151,7 @@ const ChallengesSection = ({
                                   className="btn btn-outline-secondary btn-sm"
                                   type="button"
                                   onClick={() => onEditClick(challenge.id)}
+                                  aria-describedby={`challenge-title-${challenge.id}`}
                                 >
                                   Editar
                                 </button>
@@ -1078,6 +1159,7 @@ const ChallengesSection = ({
                                   className="btn btn-outline-danger btn-sm"
                                   type="button"
                                   onClick={() => handleDeleteChallenge(challenge)}
+                                  aria-describedby={`challenge-title-${challenge.id}`}
                                 >
                                   Eliminar
                                 </button>
@@ -1092,9 +1174,13 @@ const ChallengesSection = ({
 
                 {editingChallenge && editingChallenge.difficulty === section && (
                   <div className="challenge-editor-panel-below">
-                    <div className="challenge-inline-editor-title">
+                    <h4
+                      className="challenge-inline-editor-title"
+                      id="challenge-edit-title"
+                      tabIndex={-1}
+                    >
                       Editando: {editingChallenge.title}
-                    </div>
+                    </h4>
                     {renderChallengeEditor({
                       formState: editChallenge,
                       setFormState: setEditChallenge,

@@ -20,7 +20,7 @@ const GamificationProfile = ({
   );
 
   return (
-    <div className="gamification-profile">
+    <section className="gamification-profile" aria-label="Tu progreso">
       <div className="gamification-profile-header">
         <div className="gamification-avatar" aria-hidden="true">
           🐼
@@ -32,7 +32,7 @@ const GamificationProfile = ({
           </div>
           <div className="gamification-points">
             <strong>{totalPoints}</strong> puntos
-            <span className="gamification-points-separator">·</span>
+            <span className="gamification-points-separator" aria-hidden="true">·</span>
             <span>
               {completedCount}/{totalChallenges} desafíos completados
             </span>
@@ -41,16 +41,18 @@ const GamificationProfile = ({
       </div>
 
       <div className="gamification-progress-container">
-        <div className="gamification-progress-labels">
+        <div className="gamification-progress-labels" aria-hidden="true">
           <span>{totalPoints} pts</span>
           <span>{nextLevelPoints} pts</span>
         </div>
         <div
           className="gamification-progress-bar"
           role="progressbar"
+          aria-label="Progreso hacia el próximo nivel"
           aria-valuenow={progressPct}
           aria-valuemin="0"
           aria-valuemax="100"
+          aria-valuetext={`${totalPoints} de ${nextLevelPoints} puntos`}
         >
           <div
             className="gamification-progress-fill"
@@ -61,29 +63,39 @@ const GamificationProfile = ({
 
       {allBadges && allBadges.length > 0 && (
         <div className="gamification-badges">
-          <h5 className="gamification-badges-title">Emblemas</h5>
-          <div className="gamification-badges-grid">
+          <h2 className="gamification-badges-title" id="gamification-badges-title">
+            Emblemas
+          </h2>
+          <ul
+            className="gamification-badges-grid"
+            aria-labelledby="gamification-badges-title"
+          >
             {allBadges.map((badge) => {
               const earned = badges.includes(badge.id);
               return (
-                <div
+                <li
                   key={badge.id}
                   className={`gamification-badge ${
                     earned ? "earned" : "locked"
                   }`}
                   title={`${badge.name}: ${badge.description}`}
                 >
-                  <div className="gamification-badge-emoji">
+                  <div className="gamification-badge-emoji" aria-hidden="true">
                     {earned ? badge.emoji : "🔒"}
                   </div>
                   <div className="gamification-badge-name">{badge.name}</div>
-                </div>
+                  {/* La descripción sólo estaba en el tooltip (title). */}
+                  <span className="visually-hidden">
+                    {earned ? " (obtenido): " : " (bloqueado): "}
+                    {badge.description}
+                  </span>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
       )}
-    </div>
+    </section>
   );
 };
 
