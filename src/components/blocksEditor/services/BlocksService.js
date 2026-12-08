@@ -377,13 +377,31 @@ const BlocksService = {
     // Se ejecuta cuando se quiere cargar un workspace. 
     // Verifica que no falten CSV y carga las variables junto al workspace de Blockly.
 
-    // verificar que los csv del workspace cargado esten cargados.
-    // (true si newCsvsData está "incluido" en this.csvsData, false sino).
-    const missingCsvs = workspace.csvsData.filter(
-      c1 => !this.csvsData.some(
-        c2 => JSON.stringify(c1) == JSON.stringify(c2)
-      )
-    );
+    // Los ids de los CSV los asigna el backend al subirlos (autoincremental),
+    // así que un workspace guardado en otra sesión (o los ejemplos de
+    // public/examples) trae ids que ya no existen. Antes se exigía que el CSV
+    // fuera idéntico, id incluido, y por eso casi ningún ejemplo cargaba.
+    // Ahora se busca el CSV cargado con el mismo nombre de archivo y se
+    // reemplaza su id en los bloques read_csv.
+    const idsNuevos = {};
+    const missingCsvs = [];
+    const csvsData = (workspace.csvsData || []).map((c1) => {
+      const cargado =
+        this.csvsData.find(
+          (c2) => String(c2.id) === String(c1.id) && c2.filename === c1.filename
+        ) || this.csvsData.find((c2) => c2.filename === c1.filename);
+      if (!cargado) {
+        missingCsvs.push(c1);
+        return c1;
+      }
+      idsNuevos[String(c1.id)] = String(cargado.id);
+      return cargado;
+    });
+    workspace = {
+      ...workspace,
+      csvsData,
+      blocks: this.reemplazarIdsCsv(workspace.blocks, idsNuevos),
+    };
 
     // TODO: de esta forma el orden en que se cargan los csv importa? como se usa el 
     // id para elegir el csv creo que no interesa el orden.
@@ -398,6 +416,25 @@ const BlocksService = {
       const missingNames = missingCsvs.map(c => c.filename).join(", ");
       return `Asegúrese de cargar los archivos CSV que usó anteriormente (${missingNames}) e intente nuevamente.`;
     };
+  },
+
+  reemplazarIdsCsv(nodo, idsNuevos) {
+    // Copia el JSON de bloques cambiando el valor del campo "csvOptions"
+    // (el id del CSV elegido en read_csv) según idsNuevos { idViejo: idNuevo }.
+    if (Array.isArray(nodo)) {
+      return nodo.map((n) => this.reemplazarIdsCsv(n, idsNuevos));
+    }
+    if (nodo && typeof nodo === "object") {
+      const copia = {};
+      for (const [clave, valor] of Object.entries(nodo)) {
+        copia[clave] =
+          clave === "csvOptions" && idsNuevos[String(valor)] !== undefined
+            ? idsNuevos[String(valor)]
+            : this.reemplazarIdsCsv(valor, idsNuevos);
+      }
+      return copia;
+    }
+    return nodo;
   },
 
   isValidVariable(name) {
