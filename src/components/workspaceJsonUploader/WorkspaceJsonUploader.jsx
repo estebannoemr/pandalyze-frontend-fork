@@ -113,21 +113,28 @@ const WorkspaceJsonUploader = ({ isLoading, setIsLoading }) => {
       </button>
 
       {/* Cargar Bloques */}
+      {/* Input oculto a la vista pero alcanzable con Tab (ver .a11y-file-input). */}
+      <input
+        id="filesPdlz"
+        accept=".pdlz"
+        type="file"
+        onChange={handleFileChange}
+        className="a11y-file-input"
+        disabled={isLoading}
+      />
       <label
         htmlFor="filesPdlz"
         className={`btn btn-primary ${isLoading ? "disabled" : ""}`}
       >
         Cargar Bloques
       </label>
-      <input
-        id="filesPdlz"
-        accept=".pdlz"
-        type="file"
-        onChange={handleFileChange}
-        style={{ display: "none" }}
-      />
       {pdlzFile?.name && (
-        <div className="margin-right margin-left overflow-ellipsis">
+        <div
+          className="margin-right margin-left overflow-ellipsis"
+          title={pdlzFile.name}
+          role="status"
+        >
+          <span className="visually-hidden">Archivo seleccionado: </span>
           {pdlzFile.name}
         </div>
       )}
@@ -154,7 +161,7 @@ const WorkspaceJsonUploader = ({ isLoading, setIsLoading }) => {
           className="spinner-border text-secondary spinner-style mobile-spinner"
           role="status"
         >
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">Cargando...</span>
         </div>
       )}
     </>

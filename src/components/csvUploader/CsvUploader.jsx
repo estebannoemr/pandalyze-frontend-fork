@@ -151,21 +151,29 @@ const CsvUploader = ({ isLoading, setIsLoading }) => {
 
   return (
     <>
+      {/* El input queda oculto a la vista pero alcanzable con Tab; el
+          <label> que le sigue hace de botón (ver .a11y-file-input). */}
+      <input
+        id="files"
+        accept=".csv"
+        type="file"
+        onChange={handleFileChange}
+        className="a11y-file-input"
+        disabled={isLoading}
+      />
       <label
         htmlFor="files"
         className={`btn btn-primary ${isLoading ? "disabled" : ""}`}
       >
         Cargar CSV
       </label>
-      <input
-        id="files"
-        accept=".csv"
-        type="file"
-        onChange={handleFileChange}
-        style={{ display: "none" }}
-      />
       {csvFile?.name && (
-        <div className="margin-right margin-left overflow-ellipsis">
+        <div
+          className="margin-right margin-left overflow-ellipsis"
+          title={csvFile.name}
+          role="status"
+        >
+          <span className="visually-hidden">Archivo seleccionado: </span>
           {csvFile.name}
         </div>
       )}
@@ -192,7 +200,7 @@ const CsvUploader = ({ isLoading, setIsLoading }) => {
           className="spinner-border text-secondary spinner-style mobile-spinner"
           role="status"
         >
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">Cargando...</span>
         </div>
       )}
     </>
