@@ -20,6 +20,17 @@
   overflow: initial;
 }
 
+.console-empty-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.console-empty-hint {
+  color: #5c636a;
+  margin: 0;
+}
+
 .console-error {
   background-color: #ffcccc;
 }

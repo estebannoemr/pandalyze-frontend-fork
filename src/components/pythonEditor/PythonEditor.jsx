@@ -1,5 +1,5 @@
 import React from "react";
-import CodeMirror from "@uiw/react-codemirror";
+import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
 import "./styles.css";
 import { authFetch } from "../../auth/authFetch";
@@ -11,6 +11,11 @@ import BlocksService from "../blocksEditor/services/BlocksService";
 // (services/pythonToBlocks.js) y el cableado en App.js siguen intactos.
 // Para volver a mostrar el botón, cambiar este valor a true.
 const PY2BLOCKS_HABILITADO = false;
+
+// Nombre accesible del visor de código (CodeMirror no trae uno).
+const CODE_A11Y = EditorView.contentAttributes.of({
+  "aria-label": "Código Python generado a partir de los bloques (sólo lectura)",
+});
 
 const PythonEditor = ({
   frontendCode,
@@ -87,7 +92,10 @@ const PythonEditor = ({
 
   return (
     <>
-      <div className="code-segment">
+      <section className="code-segment" aria-labelledby="python-editor-title">
+        <h2 className="visually-hidden" id="python-editor-title">
+          Código Python
+        </h2>
         <div
           style={{
             display: "flex",
@@ -120,9 +128,9 @@ const PythonEditor = ({
           margin-left="0.5vh"
           theme="light"
           readOnly={true}
-          extensions={[python({ jsx: true })]}
+          extensions={[python({ jsx: true }), CODE_A11Y]}
         />
-      </div>
+      </section>
     </>
   );
 };

@@ -1,18 +1,50 @@
 import React, { useEffect, useState } from "react";
-import Plot from "react-plotly.js";
+import AccessiblePlot, { tituloDeLayout } from "../../accesibilidad/AccessiblePlot";
+import { scrollBehavior } from "../../accesibilidad/motion";
 import "./OutputConsoleStyles.css";
+
+// Texto que anuncia el lector de pantalla cuando termina una ejecución.
+const resumenParaLector = (r) => {
+  if (r.codeExecutionError) {
+    return `La ejecución terminó con un error. ${r.personalizedError || ""}`;
+  }
+  if (r.type === "map") return "La ejecución terminó. Se generó un mapa.";
+  const cantPlots = (r.plots || []).filter(Boolean).length;
+  if (r.output && cantPlots > 0) {
+    return `La ejecución terminó. Hay salida de texto y ${cantPlots} ${
+      cantPlots === 1 ? "gráfico" : "gráficos"
+    } en la consola.`;
+  }
+  if (cantPlots > 0) {
+    return `La ejecución terminó. Se ${cantPlots === 1 ? "generó 1 gráfico" : `generaron ${cantPlots} gráficos`}.`;
+  }
+  if (r.output) return "La ejecución terminó. Hay salida de texto en la consola.";
+  return "";
+};
 
 const OutputConsole = ({ backendResponse }) => {
   const [expandedConsole, setExpandedConsole] = useState(null);
+  const [anuncio, setAnuncio] = useState("");
 
   useEffect(() => {
     if (backendResponse.output || backendResponse.plots || backendResponse.type === "map") {
       const element = document.querySelector(".console, .map-container");
-      element?.scrollIntoView({ behavior: "smooth" });
+      element?.scrollIntoView({ behavior: scrollBehavior() });
     } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
     }
+    setAnuncio(resumenParaLector(backendResponse));
   }, [backendResponse]);
+
+  // Escape sale de la vista a pantalla completa.
+  useEffect(() => {
+    if (!expandedConsole) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setExpandedConsole(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [expandedConsole]);
 
   const toggleExpand = (id) => {
     setExpandedConsole(expandedConsole === id ? null : id);
@@ -36,6 +68,46 @@ const OutputConsole = ({ backendResponse }) => {
     return {};
   };
 
+  // Botón Expandir/Contraer: el nombre accesible empieza con el texto
+  // visible (WCAG 2.5.3) y aclara qué panel se expande.
+  const expandButton = (id, descripcion) => {
+    const expandido = expandedConsole === id;
+    return (
+      <button
+        type="button"
+        className="btn btn-primary expand-btn"
+        onClick={() => toggleExpand(id)}
+        aria-expanded={expandido}
+        aria-label={`${expandido ? "Contraer" : "Expandir"} ${descripcion}${
+          expandido ? " (o presioná Escape)" : ""
+        }`}
+      >
+        {expandido ? "Contraer" : "Expandir"}
+      </button>
+    );
+  };
+
+  // Salida de texto: tabIndex=0 para poder desplazarla con el teclado
+  // (regla axe "scrollable-region-focusable").
+  const salidaTexto = (texto, etiqueta) => (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <pre className="code-output" tabIndex={0} role="region" aria-label={etiqueta}>
+      {texto}
+    </pre>
+  );
+
+  const graficos = (plots) =>
+    plots.map((plot, idx) =>
+      plot ? (
+        <AccessiblePlot
+          key={idx}
+          data={plot.data}
+          layout={plot.layout}
+          titulo={tituloDeLayout(plot.layout) || `Gráfico ${idx + 1}`}
+        />
+      ) : null
+    );
+
   const blocks = [];
 
   if (backendResponse.codeExecutionError) {
@@ -44,17 +116,12 @@ const OutputConsole = ({ backendResponse }) => {
       type: "error",
       content: (
         <div key="error" className="console" style={getConsoleStyle("error")}>
-          <button
-            className="btn btn-primary expand-btn"
-            onClick={() => toggleExpand("error")}
-          >
-            {expandedConsole === "error" ? "Contraer" : "Expandir"}
-          </button>
-          <pre className="code-output">{backendResponse.personalizedError}</pre>
+          {expandButton("error", "mensaje de error")}
+          {salidaTexto(backendResponse.personalizedError, "Mensaje de error")}
           {backendResponse.originalError && (
             <details>
               <summary>Ver información avanzada</summary>
-              <pre className="code-output">{backendResponse.originalError}</pre>
+              {salidaTexto(backendResponse.originalError, "Error original de Python")}
             </details>
           )}
         </div>
@@ -66,14 +133,9 @@ const OutputConsole = ({ backendResponse }) => {
       type: "map",
       content: (
         <div key="map" className="map-container" style={getConsoleStyle("map")}>
-          <button
-            className="btn btn-primary expand-btn"
-            onClick={() => toggleExpand("map")}
-          >
-            {expandedConsole === "map" ? "Contraer" : "Expandir"}
-          </button>
+          {expandButton("map", "mapa")}
           <iframe
-            title="Mapa Generado"
+            title="Mapa generado"
             srcDoc={backendResponse.output}
             className="map-iframe"
           />
@@ -92,13 +154,8 @@ const OutputConsole = ({ backendResponse }) => {
             className={`console ${backendResponse.codeEmptyWarning ? "console-warning" : ""}`}
             style={getConsoleStyle("output")}
           >
-            <button
-              className="btn btn-primary expand-btn"
-              onClick={() => toggleExpand("output")}
-            >
-              {expandedConsole === "output" ? "Contraer" : "Expandir"}
-            </button>
-            <pre className="code-output">{backendResponse.output}</pre>
+            {expandButton("output", "salida de texto")}
+            {salidaTexto(backendResponse.output, "Salida del programa")}
           </div>
         ),
       });
@@ -111,15 +168,8 @@ const OutputConsole = ({ backendResponse }) => {
         type: "console",
         content: (
           <div key="plots" className="console" style={getConsoleStyle("plots")}>
-            <button
-              className="btn btn-primary expand-btn"
-              onClick={() => toggleExpand("plots")}
-            >
-              {expandedConsole === "plots" ? "Contraer" : "Expandir"}
-            </button>
-            {backendResponse.plots.map((plot, idx) => (
-              <Plot key={idx} data={plot.data} layout={plot.layout} />
-            ))}
+            {expandButton("plots", "gráficos")}
+            {graficos(backendResponse.plots)}
           </div>
         ),
       });
@@ -136,13 +186,8 @@ const OutputConsole = ({ backendResponse }) => {
             className={`console ${backendResponse.codeEmptyWarning ? "console-warning" : ""}`}
             style={getConsoleStyle("output")}
           >
-            <button
-              className="btn btn-primary expand-btn"
-              onClick={() => toggleExpand("output")}
-            >
-              {expandedConsole === "output" ? "Contraer" : "Expandir"}
-            </button>
-            <pre className="code-output">{backendResponse.output}</pre>
+            {expandButton("output", "salida de texto")}
+            {salidaTexto(backendResponse.output, "Salida del programa")}
           </div>
         ),
       });
@@ -151,15 +196,8 @@ const OutputConsole = ({ backendResponse }) => {
         type: "console",
         content: (
           <div key="plots-mixed" className="console" style={getConsoleStyle("plots")}>
-            <button
-              className="btn btn-primary expand-btn"
-              onClick={() => toggleExpand("plots")}
-            >
-              {expandedConsole === "plots" ? "Contraer" : "Expandir"}
-            </button>
-            {backendResponse.plots.map((plot, idx) => (
-              <Plot key={idx} data={plot.data} layout={plot.layout} />
-            ))}
+            {expandButton("plots", "gráficos")}
+            {graficos(backendResponse.plots)}
           </div>
         ),
       });
@@ -172,20 +210,29 @@ const OutputConsole = ({ backendResponse }) => {
         type: "console",
         content: (
           <div key="empty" className="console" style={getConsoleStyle("empty")}>
-            <button
-              className="btn btn-primary expand-btn"
-              onClick={() => toggleExpand("empty")}
-            >
-              {expandedConsole === "empty" ? "Contraer" : "Expandir"}
-            </button>
-            <h5>Consola</h5>
+            {expandButton("empty", "consola")}
+            <p className="console-empty-title">Consola</p>
+            <p className="console-empty-hint">
+              Acá aparece el resultado cuando presionás "Ejecutar código".
+            </p>
           </div>
         ),
       });
     }
   }
 
-  return <div className="consoles-container">{blocks.map((b) => b.content)}</div>;
+  return (
+    <section className="consoles-container" aria-labelledby="output-console-title">
+      <h2 className="visually-hidden" id="output-console-title">
+        Consola de salida
+      </h2>
+      {/* Región viva: anuncia el resultado de cada ejecución. */}
+      <div className="visually-hidden" role="status" aria-live="polite">
+        {anuncio}
+      </div>
+      {blocks.map((b) => b.content)}
+    </section>
+  );
 };
 
 export default OutputConsole;
