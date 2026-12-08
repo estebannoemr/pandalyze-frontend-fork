@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useAuth } from "./AuthContext";
+import useDialog from "../accesibilidad/useDialog";
 import "./ProfileModal.css";
 
 /**
@@ -18,6 +19,7 @@ export default function ProfileModal({ onClose }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const dialogRef = useDialog({ onClose, active: !!user });
 
   if (!user) return null;
   const isAlumno = user.role === "alumno";
@@ -83,50 +85,67 @@ export default function ProfileModal({ onClose }) {
   };
 
   return (
+    // Click en el fondo = atajo de mouse; con teclado se cierra con Escape
+    // (useDialog) o con los botones "Cerrar".
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       className="profile-modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose && onClose();
       }}
     >
-      <div className="profile-modal" role="dialog" aria-modal="true">
+      <div
+        className="profile-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-modal-title"
+        tabIndex={-1}
+        ref={dialogRef}
+      >
         <div className="profile-modal-header">
-          <h3>Mi perfil</h3>
+          <h2 className="h3" id="profile-modal-title">Mi perfil</h2>
           <button
+            type="button"
             className="profile-modal-close"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label="Cerrar Mi perfil"
           >
-            ✖
+            <span aria-hidden="true">✖</span>
           </button>
         </div>
 
+        <dl className="profile-modal-details">
         <div className="profile-modal-info-row">
-          <span className="profile-modal-label">Email</span>
-          <span className="profile-modal-value">{user.email}</span>
+          <dt className="profile-modal-label">Email</dt>
+          <dd className="profile-modal-value">{user.email}</dd>
         </div>
         <div className="profile-modal-info-row">
-          <span className="profile-modal-label">Rol</span>
-          <span className="profile-modal-value">{user.role}</span>
+          <dt className="profile-modal-label">Rol</dt>
+          <dd className="profile-modal-value">{user.role}</dd>
         </div>
         {isAlumno && (
           <div className="profile-modal-info-row">
-            <span className="profile-modal-label">Docente actual</span>
-            <span className="profile-modal-value">
+            <dt className="profile-modal-label">Docente actual</dt>
+            <dd className="profile-modal-value">
               {user.teacher_name || user.teacher_email || "Sin docente"}
-            </span>
+            </dd>
           </div>
         )}
         {isAlumno && (
           <div className="profile-modal-info-row">
-            <span className="profile-modal-label">Comisión actual</span>
-            <span className="profile-modal-value">
+            <dt className="profile-modal-label">Comisión actual</dt>
+            <dd className="profile-modal-value">
               {user.class_name || "Sin comisión"}
-            </span>
+            </dd>
           </div>
         )}
+        </dl>
 
-        <form onSubmit={handleSubmit} className="profile-modal-form">
+        <form
+          onSubmit={handleSubmit}
+          className="profile-modal-form"
+          aria-busy={submitting}
+        >
           <fieldset className="profile-modal-fieldset">
             <legend>Cambiar contraseña</legend>
             <label>
@@ -161,13 +180,18 @@ export default function ProfileModal({ onClose }) {
                   value={classCode}
                   onChange={(e) => setClassCode(e.target.value)}
                   placeholder="6 caracteres alfanuméricos"
+                  autoComplete="off"
                 />
               </label>
             </fieldset>
           )}
 
-          {error && <div className="profile-modal-error">{error}</div>}
-          {info && <div className="profile-modal-info">{info}</div>}
+          <div role="alert">
+            {error && <div className="profile-modal-error">{error}</div>}
+          </div>
+          <div role="status">
+            {info && <div className="profile-modal-info">{info}</div>}
+          </div>
 
           <div className="profile-modal-actions">
             <button

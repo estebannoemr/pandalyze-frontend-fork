@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthContext";
 import "./AuthPage.css";
 
@@ -45,6 +45,13 @@ export default function AuthPage({ onCancel }) {
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
+  const titleRef = useRef(null);
+
+  // Al abrir la pantalla, el foco va al título para que el lector de
+  // pantalla anuncie dónde está el usuario (y Tab siga desde ahí).
+  useEffect(() => {
+    if (titleRef.current) titleRef.current.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     // Limpio el query string después de leer el token para que no quede
@@ -100,10 +107,16 @@ export default function AuthPage({ onCancel }) {
   };
 
   return (
-    <div className="auth-page">
+    <section className="auth-page" aria-labelledby="auth-title">
       <div className="auth-card">
-        <h1 className="auth-title">Pandalyze</h1>
-        <p className="auth-subtitle">
+        <h2 className="auth-title" id="auth-title" tabIndex={-1} ref={titleRef}>
+          {mode === "register"
+            ? "Crear cuenta en Pandalyze"
+            : mode === "forgot" || mode === "reset"
+            ? "Recuperar contrase\u00f1a"
+            : "Iniciar sesi\u00f3n en Pandalyze"}
+        </h2>
+        <p className="auth-subtitle" id="auth-subtitle">
           {mode === "forgot"
             ? "Te enviamos un enlace para que puedas restablecer tu contrase\u00f1a."
             : mode === "reset"
@@ -112,10 +125,11 @@ export default function AuthPage({ onCancel }) {
         </p>
 
         {mode !== "forgot" && mode !== "reset" && (
-          <div className="auth-tabs">
+          <div className="auth-tabs" role="group" aria-label="¿Qué querés hacer?">
             <button
               type="button"
               className={"auth-tab " + (mode === "login" ? "active" : "")}
+              aria-pressed={mode === "login"}
               onClick={() => switchMode("login")}
             >
               Iniciar sesión
@@ -123,6 +137,7 @@ export default function AuthPage({ onCancel }) {
             <button
               type="button"
               className={"auth-tab " + (mode === "register" ? "active" : "")}
+              aria-pressed={mode === "register"}
               onClick={() => switchMode("register")}
             >
               Crear cuenta
@@ -130,7 +145,13 @@ export default function AuthPage({ onCancel }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form
+          onSubmit={handleSubmit}
+          className="auth-form"
+          aria-labelledby="auth-title"
+          aria-describedby="auth-subtitle"
+          aria-busy={submitting}
+        >
           {(mode === "login" ||
             mode === "register" ||
             mode === "forgot") && (
@@ -155,6 +176,8 @@ export default function AuthPage({ onCancel }) {
                 value={resetToken}
                 onChange={(e) => setResetToken(e.target.value)}
                 placeholder={"Peg\u00e1 el token recibido por mail"}
+                autoComplete="off"
+                spellCheck={false}
               />
             </label>
           )}
@@ -175,7 +198,13 @@ export default function AuthPage({ onCancel }) {
                     ? "current-password"
                     : "new-password"
                 }
+                aria-describedby={mode !== "login" ? "auth-pass-hint" : undefined}
               />
+              {mode !== "login" && (
+                <span className="auth-hint" id="auth-pass-hint">
+                  {"M\u00ednimo 6 caracteres."}
+                </span>
+              )}
             </label>
           )}
 
@@ -188,15 +217,22 @@ export default function AuthPage({ onCancel }) {
                 value={classCode}
                 onChange={(e) => setClassCode(e.target.value)}
                 placeholder="Si tu docente te dio uno"
+                autoComplete="off"
               />
             </label>
           )}
 
-          {(localError || authError) && (
-            <div className="auth-error">{localError || authError}</div>
-          )}
+          {/* Regiones vivas siempre montadas: el lector anuncia el mensaje
+              apenas aparece, sin que el usuario tenga que buscarlo. */}
+          <div role="alert">
+            {(localError || authError) && (
+              <div className="auth-error">{localError || authError}</div>
+            )}
+          </div>
 
-          {infoMessage && <div className="auth-info">{infoMessage}</div>}
+          <div role="status">
+            {infoMessage && <div className="auth-info">{infoMessage}</div>}
+          </div>
 
           <button
             type="submit"
@@ -244,6 +280,6 @@ export default function AuthPage({ onCancel }) {
           )}
         </form>
       </div>
-    </div>
+    </section>
   );
 }

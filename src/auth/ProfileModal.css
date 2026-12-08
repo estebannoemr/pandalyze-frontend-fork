@@ -29,9 +29,17 @@
   margin-bottom: 12px;
 }
 
-.profile-modal-header h3 {
+.profile-modal-header h2 {
   margin: 0;
-  color: #0d6efd;
+  color: #0a58ca;
+}
+
+.profile-modal-details {
+  margin: 0;
+}
+
+.profile-modal-details dd {
+  margin: 0;
 }
 
 .profile-modal-close {
@@ -80,7 +88,7 @@
   padding: 0 6px;
   font-size: 0.88rem;
   font-weight: 700;
-  color: #0d6efd;
+  color: #0a58ca;
 }
 
 .profile-modal-fieldset label {
