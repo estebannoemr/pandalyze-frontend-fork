@@ -1,6 +1,7 @@
 import { useState } from "react";
 import BlocksService from "./services/BlocksService";
 import { pythonToWorkspaceState } from "./services/pythonToBlocks";
+import useDialog from "../../accesibilidad/useDialog";
 import "./PythonToBlocksModal.css";
 
 // Modal solo para docentes: escribir codigo Python (subset pandas) y
@@ -13,6 +14,7 @@ const PythonToBlocksModal = ({ onClose }) => {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
+  const dialogRef = useDialog({ onClose });
 
   const handleConvert = () => {
     setError("");
@@ -40,16 +42,28 @@ const PythonToBlocksModal = ({ onClose }) => {
   };
 
   return (
-    <div className="p2b-overlay" role="dialog" aria-modal="true">
-      <div className="p2b-modal">
+    <div className="p2b-overlay">
+      <div
+        className="p2b-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="p2b-title"
+        tabIndex={-1}
+        ref={dialogRef}
+      >
         <div className="p2b-header">
-          <h3>Código Python a bloques</h3>
-          <button className="p2b-close" onClick={onClose} aria-label="Cerrar">
-            ×
+          <h2 className="h3" id="p2b-title">Código Python a bloques</h2>
+          <button
+            type="button"
+            className="p2b-close"
+            onClick={onClose}
+            aria-label="Cerrar Código Python a bloques"
+          >
+            <span aria-hidden="true">×</span>
           </button>
         </div>
 
-        <p className="p2b-hint">
+        <p className="p2b-hint" id="p2b-hint">
           Pegá código Python (pandas) y se convierte en bloques. Cargá primero el
           CSV que uses para que los nombres de columnas se reconozcan. Soporta:
           read_csv, .shape/.head/.columns/.describe/.info/.dtypes,
@@ -57,7 +71,12 @@ const PythonToBlocksModal = ({ onClose }) => {
           &gt;= n], .sort_values, .groupby y print().
         </p>
 
+        <label htmlFor="p2b-code" className="form-label fw-semibold">
+          Código Python
+        </label>
         <textarea
+          id="p2b-code"
+          aria-describedby="p2b-hint"
           className="p2b-textarea"
           value={code}
           onChange={(e) => setCode(e.target.value)}
@@ -66,11 +85,15 @@ const PythonToBlocksModal = ({ onClose }) => {
           rows={10}
         />
 
-        {error && <div className="p2b-error">{error}</div>}
-        {ok && <div className="p2b-ok">Bloques generados en el editor.</div>}
+        <div role="alert">
+          {error && <div className="p2b-error">{error}</div>}
+        </div>
+        <div role="status">
+          {ok && <div className="p2b-ok">Bloques generados en el editor.</div>}
+        </div>
 
         <div className="p2b-footer">
-          <button className="btn btn-secondary btn-sm" onClick={onClose}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
             Cerrar
           </button>
           <button

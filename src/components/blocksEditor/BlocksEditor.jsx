@@ -147,7 +147,12 @@ const BlocksEditor = ({ updateCode, isLoading, setIsLoading }) => {
 
   return (
     <div className="blocks-editor-container">
-      <div className="workspace-buttons-container">
+      <h2 className="visually-hidden">Editor de bloques</h2>
+      <div
+        className="workspace-buttons-container"
+        role="group"
+        aria-label="Archivos y ejemplos del editor de bloques"
+      >
         <CsvUploader isLoading={isLoading} setIsLoading={setIsLoading} />
         <ExamplesDropdown
           loadingExampleRef={loadingExampleRef}
@@ -155,12 +160,18 @@ const BlocksEditor = ({ updateCode, isLoading, setIsLoading }) => {
         />
         <WorkspaceJsonUploader isLoading={isLoading} setIsLoading={setIsLoading} />
       </div>
-      <div id="blocklyDiv" style={
-        { height: "50vh", 
-        width: "99.5%" }
-        }></div>
+      <div
+        id="blocklyDiv"
+        role="region"
+        aria-label="Área de trabajo de bloques. El código Python generado se muestra en el panel Código Python."
+        style={{ height: "50vh", width: "99.5%" }}
+      ></div>
       {openBlockInfoModal && (
-        <BlockInfoModal {...block} mouseClickPosition={mouseClickPosition} />
+        <BlockInfoModal
+          {...block}
+          mouseClickPosition={mouseClickPosition}
+          onClose={() => setOpenBlockInfoModal(false)}
+        />
       )}
       {errorAlertText && errorAlertText !== "" && (
         <ErrorAlert errorAlertText={errorAlertText} />
