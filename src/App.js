@@ -17,6 +17,7 @@ import AuthPage from "./auth/AuthPage";
 import ProfileModal from "./auth/ProfileModal";
 import PythonToBlocksModal from "./components/blocksEditor/PythonToBlocksModal";
 import Blockly from "blockly";
+import { handleTabListKeyDown } from "./accesibilidad/tabs";
 
 function App() {
   const API_URL = process.env.REACT_APP_API_URL;
@@ -189,7 +190,7 @@ function App() {
 
   if (bootstrapping) {
     return (
-      <div className="app-bootstrapping">
+      <div className="app-bootstrapping" role="status" aria-live="polite">
         <p>Cargando...</p>
       </div>
     );
@@ -200,36 +201,61 @@ function App() {
 
   const showAuthOverlay = activeTab === "auth" && !isAuthenticated;
 
+  // Props ARIA de cada pestaña (WAI-ARIA Tabs Pattern). Sólo la pestaña
+  // seleccionada entra en el orden de Tab; entre pestañas se navega con
+  // las flechas (ver handleTabListKeyDown). Si no hay ninguna seleccionada
+  // (pantalla de login), "Editor" queda alcanzable.
+  const TAB_IDS = ["editor", "challenges", "teacher", "admin", "stats"];
+  const hayTabSeleccionada = TAB_IDS.includes(activeTab);
+  const tabProps = (id) => ({
+    role: "tab",
+    id: `tab-${id}`,
+    "aria-selected": activeTab === id,
+    "aria-controls": `panel-${id}`,
+    tabIndex: activeTab === id || (!hayTabSeleccionada && id === "editor") ? 0 : -1,
+    className: "app-tab " + (activeTab === id ? "active" : ""),
+  });
+  const panelProps = (id) => ({
+    role: "tabpanel",
+    id: `panel-${id}`,
+    "aria-labelledby": `tab-${id}`,
+  });
+
   return (
     <div className="app-container">
+      <a className="skip-link" href="#contenido-principal">
+        Saltar al contenido principal
+      </a>
       {showInitialInstructionsAlert && (
         <WelcomeModal handleCloseInitialAlert={handleCloseInitialAlert} />
       )}
 
-      <div className="app-entire-title">
+      <header className="app-entire-title">
         <button
           className="btn btn-primary tutorial-button"
           onClick={handleOpenInitialAlert}
+          aria-haspopup="dialog"
         >
           Ver tutorial
         </button>
-        <div className="title-container">
+        <h1 className="title-container">
           <span className="title">Pandalyze: </span>
           <span className="subtitle">
             aprender Ciencia de Datos con programación en bloques
           </span>
-        </div>
-        <div className="app-user-box">
+        </h1>
+        <div className="app-user-box" role="group" aria-label="Cuenta">
           {isAuthenticated ? (
             <>
               <span className="app-user-email">{user && user.email}</span>
               <span className="app-user-role">
+                <span className="visually-hidden">Rol: </span>
                 {isAdmin ? "Admin" : isTeacher ? "Docente" : "Alumno"}
               </span>
               <button
                 className="btn btn-outline-primary btn-sm"
                 onClick={() => setShowProfileModal(true)}
-                title="Editar perfil"
+                aria-haspopup="dialog"
               >
                 Mi perfil
               </button>
@@ -242,7 +268,10 @@ function App() {
             </>
           ) : (
             <>
-              <span className="app-user-role">Invitado</span>
+              <span className="app-user-role">
+                <span className="visually-hidden">Rol: </span>
+                Invitado
+              </span>
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => setActiveTab("auth")}
@@ -252,21 +281,22 @@ function App() {
             </>
           )}
         </div>
-      </div>
+      </header>
 
-      <div className="app-tabs" role="tablist">
-        <button
-          role="tab"
-          aria-selected={activeTab === "editor"}
-          className={"app-tab " + (activeTab === "editor" ? "active" : "")}
-          onClick={() => setActiveTab("editor")}
-        >
+      <nav aria-label="Secciones de Pandalyze">
+      {/* El foco lo reciben las pestañas; el tablist sólo delega las flechas. */}
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus */}
+      <div
+        className="app-tabs"
+        role="tablist"
+        aria-label="Secciones"
+        onKeyDown={handleTabListKeyDown}
+      >
+        <button {...tabProps("editor")} onClick={() => setActiveTab("editor")}>
           Editor
         </button>
         <button
-          role="tab"
-          aria-selected={activeTab === "challenges"}
-          className={"app-tab " + (activeTab === "challenges" ? "active" : "")}
+          {...tabProps("challenges")}
           onClick={() => {
             if (!isAuthenticated) {
               setActiveTab("auth");
@@ -277,16 +307,22 @@ function App() {
           title={!isAuthenticated ? "Iniciá sesión para acceder" : undefined}
         >
           Desafíos
-          {!isAuthenticated && <span className="app-tab-lock">LOCK</span>}
+          {!isAuthenticated && (
+            <span className="app-tab-lock">
+              <span aria-hidden="true">🔒</span>
+              <span className="visually-hidden"> (requiere iniciar sesión)</span>
+            </span>
+          )}
           {isAuthenticated && !isTeacher && !isAdmin && completedIds.length > 0 && (
-            <span className="app-tab-badge">{completedIds.length}</span>
+            <span className="app-tab-badge">
+              {completedIds.length}
+              <span className="visually-hidden"> completados</span>
+            </span>
           )}
         </button>
         {isTeacher && (
           <button
-            role="tab"
-            aria-selected={activeTab === "teacher"}
-            className={"app-tab " + (activeTab === "teacher" ? "active" : "")}
+            {...tabProps("teacher")}
             onClick={() => setActiveTab("teacher")}
           >
             Mis comisiones
@@ -294,9 +330,7 @@ function App() {
         )}
         {isAdmin && (
           <button
-            role="tab"
-            aria-selected={activeTab === "admin"}
-            className={"app-tab " + (activeTab === "admin" ? "active" : "")}
+            {...tabProps("admin")}
             onClick={() => setActiveTab("admin")}
           >
             Admin
@@ -304,20 +338,22 @@ function App() {
         )}
         {(isTeacher || isAdmin) && (
           <button
-            role="tab"
-            aria-selected={activeTab === "stats"}
-            className={"app-tab " + (activeTab === "stats" ? "active" : "")}
+            {...tabProps("stats")}
             onClick={() => setActiveTab("stats")}
           >
             Estadísticas
           </button>
         )}
       </div>
+      </nav>
 
+      <main id="contenido-principal" tabIndex={-1}>
       <div
+        {...panelProps("editor")}
         className={
           "app-tab-panel " + (activeTab === "editor" ? "active" : "inactive")
         }
+        hidden={activeTab !== "editor"}
       >
         <div className="editors-flex-container">
           <BlocksEditor
@@ -338,7 +374,7 @@ function App() {
       </div>
 
       {activeTab === "challenges" && isAuthenticated && (
-        <div className="app-tab-panel active">
+        <div {...panelProps("challenges")} className="app-tab-panel active">
           <ChallengesSection
             apiUrl={API_URL}
             activeChallenge={activeChallenge}
@@ -352,19 +388,19 @@ function App() {
       )}
 
       {activeTab === "teacher" && isTeacher && (
-        <div className="app-tab-panel active">
+        <div {...panelProps("teacher")} className="app-tab-panel active">
           <TeacherDashboard apiUrl={API_URL} />
         </div>
       )}
 
       {activeTab === "admin" && isAdmin && (
-        <div className="app-tab-panel active">
+        <div {...panelProps("admin")} className="app-tab-panel active">
           <AdminDashboard apiUrl={API_URL} />
         </div>
       )}
 
       {activeTab === "stats" && (isTeacher || isAdmin) && (
-        <div className="app-tab-panel active">
+        <div {...panelProps("stats")} className="app-tab-panel active">
           <StatsDashboard apiUrl={API_URL} isAdmin={isAdmin} />
         </div>
       )}
@@ -374,6 +410,7 @@ function App() {
           <AuthPage onCancel={() => setActiveTab("editor")} />
         </div>
       )}
+      </main>
 
       {showProfileModal && (
         <ProfileModal onClose={() => setShowProfileModal(false)} />
