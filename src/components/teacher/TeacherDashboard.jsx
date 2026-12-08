@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { getTeacherStudents } from "../challenges/challengesApi";
 import MyClasses from "./MyClasses";
+import { handleTabListKeyDown } from "../../accesibilidad/tabs";
 import "./TeacherDashboard.css";
 
 function formatDate(iso) {
@@ -120,10 +121,20 @@ export default function TeacherDashboard({ apiUrl }) {
 
   return (
     <div className="teacher-dashboard">
-      <div className="teacher-subtabs" role="tablist">
+      {/* El foco lo reciben las pestañas; el tablist sólo delega las flechas. */}
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus */}
+      <div
+        className="teacher-subtabs"
+        role="tablist"
+        aria-label="Mis comisiones"
+        onKeyDown={handleTabListKeyDown}
+      >
         <button
           type="button"
           role="tab"
+          id="teacher-tab-comisiones"
+          aria-controls="teacher-panel-comisiones"
+          tabIndex={vista === "comisiones" ? 0 : -1}
           aria-selected={vista === "comisiones"}
           className={"teacher-subtab " + (vista === "comisiones" ? "active" : "")}
           onClick={() => setVista("comisiones")}
@@ -133,13 +144,19 @@ export default function TeacherDashboard({ apiUrl }) {
         <button
           type="button"
           role="tab"
+          id="teacher-tab-alumnos"
+          aria-controls="teacher-panel-alumnos"
+          tabIndex={vista === "alumnos" ? 0 : -1}
           aria-selected={vista === "alumnos"}
           className={"teacher-subtab " + (vista === "alumnos" ? "active" : "")}
           onClick={() => setVista("alumnos")}
         >
           Mis alumnos
           {!loading && !error && (
-            <span className="teacher-subtab-count">{students.length}</span>
+            <span className="teacher-subtab-count">
+              {students.length}
+              <span className="visually-hidden"> alumnos</span>
+            </span>
           )}
         </button>
       </div>
@@ -148,11 +165,22 @@ export default function TeacherDashboard({ apiUrl }) {
           muestra en su tarjeta) y lista de alumnos. Las dos vistas quedan
           montadas y sólo se oculta una, así no se pierde lo que el docente
           estaba editando al cambiar de subapartado. */}
-      <div hidden={vista !== "comisiones"}>
+      <div
+        hidden={vista !== "comisiones"}
+        role="tabpanel"
+        id="teacher-panel-comisiones"
+        aria-labelledby="teacher-tab-comisiones"
+      >
         <MyClasses apiUrl={apiUrl} />
       </div>
 
-      <div className="teacher-alumnos-view" hidden={vista !== "alumnos"}>
+      <div
+        className="teacher-alumnos-view"
+        hidden={vista !== "alumnos"}
+        role="tabpanel"
+        id="teacher-panel-alumnos"
+        aria-labelledby="teacher-tab-alumnos"
+      >
         <div className="teacher-header">
           <h2>Mis alumnos</h2>
           <button className="btn btn-outline-primary" onClick={load}>
@@ -160,8 +188,10 @@ export default function TeacherDashboard({ apiUrl }) {
           </button>
         </div>
 
-        {loading && <p>Cargando alumnos...</p>}
-        {error && <div className="teacher-error">{error}</div>}
+        <div role="status">{loading && <p>Cargando alumnos...</p>}</div>
+        <div role="alert">
+          {error && <div className="teacher-error">{error}</div>}
+        </div>
 
         {!loading && !error && students.length === 0 && (
           <p className="teacher-empty">
@@ -187,7 +217,7 @@ export default function TeacherDashboard({ apiUrl }) {
               ))}
               {haySinComision && <option value="none">Sin comisión</option>}
             </select>
-            <span className="teacher-filters-count">
+            <span className="teacher-filters-count" role="status">
               Mostrando {alumnosVisibles.length} de {students.length}
             </span>
           </div>
@@ -196,6 +226,10 @@ export default function TeacherDashboard({ apiUrl }) {
         {!loading && !error && students.length > 0 && (
           <div className="teacher-table-wrapper">
             <table className="teacher-table">
+              <caption className="visually-hidden">
+                Alumnos de tus comisiones. Las columnas Puntos y Desafíos
+                completados se pueden ordenar.
+              </caption>
               <thead>
                 <tr>
                   <th>Email</th>
@@ -208,29 +242,36 @@ export default function TeacherDashboard({ apiUrl }) {
                     <th
                       key={campo}
                       className="teacher-th-sortable"
-                      onClick={() => alternarOrden(campo)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          alternarOrden(campo);
-                        }
-                      }}
-                      tabIndex={0}
-                      title={`Ordenar por ${titulo.toLowerCase()}`}
                       aria-sort={ariaSortDe(campo)}
                     >
-                      {titulo} {flechaOrden(campo)}
+                      <button
+                        type="button"
+                        className="a11y-sort-btn"
+                        onClick={() => alternarOrden(campo)}
+                        title={`Ordenar por ${titulo.toLowerCase()}`}
+                      >
+                        {titulo} <span aria-hidden="true">{flechaOrden(campo)}</span>
+                      </button>
                     </th>
                   ))}
                   <th>Último acceso</th>
                   <th title="Duración del primer → último desafío básico aprobado">
                     Tiempo básico
+                    <span className="visually-hidden">
+                      {" "}(del primer al último desafío básico aprobado)
+                    </span>
                   </th>
                   <th title="Duración del primer → último desafío intermedio aprobado">
                     Tiempo intermedio
+                    <span className="visually-hidden">
+                      {" "}(del primer al último desafío intermedio aprobado)
+                    </span>
                   </th>
                   <th title="Duración del primer → último desafío avanzado aprobado">
                     Tiempo avanzado
+                    <span className="visually-hidden">
+                      {" "}(del primer al último desafío avanzado aprobado)
+                    </span>
                   </th>
                 </tr>
               </thead>

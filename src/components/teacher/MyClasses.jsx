@@ -139,12 +139,16 @@ function ClassCard({ klass, allChallenges, onUpdated, onDeleted }) {
             onChange={(e) => setName(e.target.value)}
             maxLength={120}
             placeholder="Nombre de la comisión"
+            aria-label="Nombre de la comisión"
           />
         ) : (
-          <h4 className="myclasses-card-title">{klass.name}</h4>
+          <h3 className="myclasses-card-title">{klass.name}</h3>
         )}
         <div className="myclasses-code-block">
           <span className="myclasses-code-label">Código de inscripción:</span>
+          {/* El click en el código sigue copiando (atajo de mouse); para
+              teclado y lector de pantalla está el botón "Copiar". */}
+          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
           <code className="myclasses-code-value" onClick={copyCode} title="Copiar">
             {klass.class_code}
           </code>
@@ -152,9 +156,13 @@ function ClassCard({ klass, allChallenges, onUpdated, onDeleted }) {
             type="button"
             className="btn btn-outline-secondary btn-sm"
             onClick={copyCode}
+            aria-label={copied ? "Código copiado" : `Copiar código ${klass.class_code}`}
           >
             {copied ? "¡Copiado!" : "Copiar"}
           </button>
+          <span className="visually-hidden" role="status">
+            {copied ? "Código copiado al portapapeles." : ""}
+          </span>
         </div>
       </div>
 
@@ -172,7 +180,11 @@ function ClassCard({ klass, allChallenges, onUpdated, onDeleted }) {
 
       {editing ? (
         <>
-          <div className="myclasses-bulk-actions">
+          <div
+            className="myclasses-bulk-actions"
+            role="group"
+            aria-label={`Selección rápida de desafíos para ${klass.name}`}
+          >
             <button className="btn btn-sm btn-outline-primary" onClick={selectAll}>
               Seleccionar todos ({allChallenges.length})
             </button>
@@ -182,17 +194,21 @@ function ClassCard({ klass, allChallenges, onUpdated, onDeleted }) {
             {["basico", "intermedio", "avanzado"].map((d) => (
               <span key={d} className="myclasses-bulk-group">
                 <button
+                  type="button"
                   className={`btn btn-sm difficulty-${d}`}
                   onClick={() => selectByDifficulty(d, true)}
+                  aria-label={`Agregar todos los ${DIFFICULTY_LABELS[d]}`}
                 >
                   + {DIFFICULTY_LABELS[d]}
                 </button>
                 <button
+                  type="button"
                   className="btn btn-sm btn-outline-dark"
                   onClick={() => selectByDifficulty(d, false)}
                   title={`Quitar todos los ${DIFFICULTY_LABELS[d]}`}
+                  aria-label={`Quitar todos los ${DIFFICULTY_LABELS[d]}`}
                 >
-                  −
+                  <span aria-hidden="true">−</span>
                 </button>
               </span>
             ))}
@@ -201,10 +217,10 @@ function ClassCard({ klass, allChallenges, onUpdated, onDeleted }) {
           <div className="myclasses-challenge-grid">
             {["basico", "intermedio", "avanzado"].map((d) =>
               grouped[d].length > 0 ? (
-                <div key={d} className="myclasses-difficulty-group">
-                  <h5 className={`myclasses-difficulty-title difficulty-${d}`}>
+                <fieldset key={d} className="myclasses-difficulty-group">
+                  <legend className={`myclasses-difficulty-title difficulty-${d}`}>
                     {DIFFICULTY_LABELS[d]}
-                  </h5>
+                  </legend>
                   {grouped[d].map((c) => (
                     <label key={c.id} className="myclasses-challenge-row">
                       <input
@@ -219,17 +235,20 @@ function ClassCard({ klass, allChallenges, onUpdated, onDeleted }) {
                         {c.points} pts
                       </span>
                       {c.time_limit_seconds > 0 && (
-                        <span className="myclasses-challenge-timer">⏱</span>
+                        <span className="myclasses-challenge-timer" title="Contrarreloj">
+                          <span aria-hidden="true">⏱</span>
+                          <span className="visually-hidden">(contrarreloj)</span>
+                        </span>
                       )}
                     </label>
                   ))}
-                </div>
+                </fieldset>
               ) : null
             )}
           </div>
 
           <div className="myclasses-card-footer">
-            <span className="myclasses-summary">
+            <span className="myclasses-summary" role="status">
               {totalSelected} de {totalChallenges} desafíos seleccionados
             </span>
             <div className="myclasses-card-actions">
@@ -258,24 +277,35 @@ function ClassCard({ klass, allChallenges, onUpdated, onDeleted }) {
       ) : (
         <div className="myclasses-card-actions">
           <button
+            type="button"
             className="btn btn-outline-primary btn-sm"
             onClick={() => setEditing(true)}
+            aria-label={`Editar comisión ${klass.name}`}
           >
             Editar
           </button>
           <button
+            type="button"
             className="btn btn-outline-warning btn-sm"
             onClick={regenerate}
+            aria-label={`Regenerar código de ${klass.name}`}
           >
             Regenerar código
           </button>
-          <button className="btn btn-outline-danger btn-sm" onClick={remove}>
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm"
+            onClick={remove}
+            aria-label={`Borrar comisión ${klass.name}`}
+          >
             Borrar
           </button>
         </div>
       )}
 
-      {error && <div className="myclasses-error">{error}</div>}
+      <div role="alert">
+        {error && <div className="myclasses-error">{error}</div>}
+      </div>
     </div>
   );
 }
@@ -311,21 +341,28 @@ function CreateClassForm({ allChallenges, onCreated }) {
 
   if (!open) {
     return (
-      <button className="btn btn-primary" onClick={() => setOpen(true)}>
-        ➕ Crear nueva comisión
+      <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
+        <span aria-hidden="true">➕ </span>Crear nueva comisión
       </button>
     );
   }
 
   return (
-    <form className="myclasses-create-form" onSubmit={submit}>
-      <h4>Nueva comisión</h4>
+    <form
+      className="myclasses-create-form"
+      onSubmit={submit}
+      aria-labelledby="myclasses-create-title"
+    >
+      <h3 className="h4" id="myclasses-create-title">Nueva comisión</h3>
       <label className="myclasses-create-label">
         Nombre
         <input
           className="form-control"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          // El formulario aparece porque el usuario apretó "Crear nueva
+          // comisión": llevar el foco al primer campo es lo esperado.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           maxLength={120}
           placeholder="Ej: Programación 2026 - Comisión A"
@@ -366,7 +403,9 @@ function CreateClassForm({ allChallenges, onCreated }) {
           Cancelar
         </button>
       </div>
-      {error && <div className="myclasses-error">{error}</div>}
+      <div role="alert">
+        {error && <div className="myclasses-error">{error}</div>}
+      </div>
     </form>
   );
 }
@@ -459,8 +498,10 @@ export default function MyClasses({ apiUrl }) {
         onCreated={handleCreated}
       />
 
-      {loading && <p>Cargando comisiones…</p>}
-      {error && <div className="myclasses-error">{error}</div>}
+      <div role="status">{loading && <p>Cargando comisiones…</p>}</div>
+      <div role="alert">
+        {error && <div className="myclasses-error">{error}</div>}
+      </div>
 
       {!loading && !error && classes.length === 0 && (
         <p className="myclasses-empty">
@@ -474,11 +515,12 @@ export default function MyClasses({ apiUrl }) {
           <input
             type="search"
             className="form-control form-control-sm"
+            aria-label="Filtrar comisiones por nombre o código"
             placeholder="Filtrar comisiones por nombre o código…"
             value={filtro}
             onChange={(e) => setFiltro(e.target.value)}
           />
-          <span className="myclasses-filter-count">
+          <span className="myclasses-filter-count" role="status">
             Mostrando {classesFiltradas.length} de {classes.length}
           </span>
         </div>

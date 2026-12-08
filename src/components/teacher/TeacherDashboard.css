@@ -17,7 +17,7 @@
 
 .teacher-header h2 {
   margin: 0;
-  color: #0d6efd;
+  color: #0a58ca;
 }
 
 .teacher-class-code-block {
@@ -37,7 +37,7 @@
   font-family: "Courier New", monospace;
   font-weight: bold;
   letter-spacing: 2px;
-  color: #0d6efd;
+  color: #0a58ca;
   font-size: 1.1rem;
 }
 
@@ -73,7 +73,7 @@
 .teacher-table th {
   background: #f5f8fb;
   font-weight: 600;
-  color: #0d6efd;
+  color: #0a58ca;
 }
 
 .teacher-level-badge {
@@ -88,7 +88,7 @@
 
 .teacher-points {
   font-weight: bold;
-  color: #28a745;
+  color: #157347;
 }
 
 .teacher-timing {
@@ -147,7 +147,7 @@
   border: 1px solid #0d6efd;
   border-radius: 6px;
   background: #fff;
-  color: #0d6efd;
+  color: #0a58ca;
   font-weight: 500;
   cursor: pointer;
 }
