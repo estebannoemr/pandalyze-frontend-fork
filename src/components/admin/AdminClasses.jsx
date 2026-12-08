@@ -87,14 +87,16 @@ export default function AdminClasses({ apiUrl }) {
   return (
     <div className="admin-classes">
       <div className="admin-classes-header">
-        <h3>Todas las comisiones del sistema</h3>
+        <h2>Todas las comisiones del sistema</h2>
         <button className="btn btn-outline-primary btn-sm" onClick={refresh}>
           Actualizar
         </button>
       </div>
 
-      {loading && <p>Cargando comisiones…</p>}
-      {error && <div className="admin-classes-error">{error}</div>}
+      <div role="status">{loading && <p>Cargando comisiones…</p>}</div>
+      <div role="alert">
+        {error && <div className="admin-classes-error">{error}</div>}
+      </div>
 
       {!loading && !error && (
         <>
@@ -112,11 +114,12 @@ export default function AdminClasses({ apiUrl }) {
               <input
                 type="search"
                 className="form-control form-control-sm"
+                aria-label="Filtrar comisiones por nombre, código o docente"
                 placeholder="Filtrar por nombre, código o docente…"
                 value={filtro}
                 onChange={(e) => setFiltro(e.target.value)}
               />
-              <span className="admin-classes-filter-count">
+              <span className="admin-classes-filter-count" role="status">
                 Mostrando {classesFiltradas.length} de {classes.length}
               </span>
             </div>
@@ -133,6 +136,9 @@ export default function AdminClasses({ apiUrl }) {
           ) : (
             <div className="admin-classes-table-wrap">
               <table className="admin-classes-table">
+                <caption className="visually-hidden">
+                  Comisiones del sistema
+                </caption>
                 <thead>
                   <tr>
                     <th>Nombre</th>
@@ -155,8 +161,10 @@ export default function AdminClasses({ apiUrl }) {
                       <td>{(c.selected_challenge_ids || []).length}</td>
                       <td>
                         <button
+                          type="button"
                           className="btn btn-outline-danger btn-sm"
                           onClick={() => handleDelete(c)}
+                          aria-label={`Borrar comisión ${c.name}`}
                         >
                           Borrar
                         </button>

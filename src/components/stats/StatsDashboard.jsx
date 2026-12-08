@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Plot from "react-plotly.js";
+import AccessiblePlot from "../../accesibilidad/AccessiblePlot";
 import {
   getStatsOverview,
   getStatsTeachers,
@@ -415,8 +415,9 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
         <h2>Estadísticas</h2>
         {isAdmin && (
           <div className="stats-filter">
-            <label>Ver alumnos de:</label>
+            <label htmlFor="stats-filtro-docente">Ver alumnos de:</label>
             <select
+              id="stats-filtro-docente"
               value={teacherId}
               onChange={(e) => setTeacherId(e.target.value)}
             >
@@ -429,16 +430,19 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
             </select>
           </div>
         )}
-        <button className="btn btn-outline-primary" onClick={loadAll}>
+        <button type="button" className="btn btn-outline-primary" onClick={loadAll}>
           Actualizar
         </button>
       </div>
 
-      {loading && <p className="stats-loading">Cargando estadísticas...</p>}
-      {error && <div className="stats-error">{error}</div>}
+      <div role="status">
+        {loading && <p className="stats-loading">Cargando estadísticas...</p>}
+      </div>
+      <div role="alert">{error && <div className="stats-error">{error}</div>}</div>
 
       {!loading && !error && (
         <>
+          <h3 className="visually-hidden">Resumen</h3>
           <div className="stats-summary">
             <div className="stats-summary-card">
               <span className="stats-summary-value">
@@ -465,9 +469,11 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
               Todavía no hay datos de progreso para mostrar.
             </p>
           ) : (
+            <>
+            <h3 className="visually-hidden">Gráficos</h3>
             <div className="stats-charts-grid">
               <div className="stats-chart-card">
-                <Plot
+                <AccessiblePlot
                   data={completedChart.data}
                   layout={completedChart.layout}
                   config={PLOT_CONFIG}
@@ -476,7 +482,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
                 />
               </div>
               <div className="stats-chart-card">
-                <Plot
+                <AccessiblePlot
                   data={rankingChart.data}
                   layout={rankingChart.layout}
                   config={PLOT_CONFIG}
@@ -485,7 +491,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
                 />
               </div>
               <div className="stats-chart-card">
-                <Plot
+                <AccessiblePlot
                   data={difficultyChart.data}
                   layout={difficultyChart.layout}
                   config={PLOT_CONFIG}
@@ -494,7 +500,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
                 />
               </div>
               <div className="stats-chart-card">
-                <Plot
+                <AccessiblePlot
                   data={timelineChart.data}
                   layout={timelineChart.layout}
                   config={PLOT_CONFIG}
@@ -503,7 +509,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
                 />
               </div>
               <div className="stats-chart-card">
-                <Plot
+                <AccessiblePlot
                   data={timingChart.data}
                   layout={timingChart.layout}
                   config={PLOT_CONFIG}
@@ -517,7 +523,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
                   oculto para no contaminar el grid con un gráfico vacío. */}
               {byClass.length > 0 && (
                 <div className="stats-chart-card stats-chart-wide">
-                  <Plot
+                  <AccessiblePlot
                     data={classesChart.data}
                     layout={classesChart.layout}
                     config={PLOT_CONFIG}
@@ -530,7 +536,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
               {/* Distribución de tiempos por dificultad. */}
               {timeDist && timeDist.total_results_with_timing > 0 && (
                 <div className="stats-chart-card">
-                  <Plot
+                  <AccessiblePlot
                     data={timeDistChart.data}
                     layout={timeDistChart.layout}
                     config={PLOT_CONFIG}
@@ -543,7 +549,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
               {/* Desempeño por desafío. */}
               {byChallenge.length > 0 && (
                 <div className="stats-chart-card stats-chart-wide">
-                  <Plot
+                  <AccessiblePlot
                     data={challengePerfChart.data}
                     layout={challengePerfChart.layout}
                     config={PLOT_CONFIG}
@@ -553,6 +559,7 @@ export default function StatsDashboard({ apiUrl, isAdmin }) {
                 </div>
               )}
             </div>
+            </>
           )}
         </>
       )}

@@ -202,14 +202,21 @@ export default function AdminDashboard({ apiUrl }) {
 
       <div className="admin-header">
         <h2>Gestión de usuarios</h2>
-        <form className="admin-search" onSubmit={handleSearchSubmit}>
+        <form
+          className="admin-search"
+          onSubmit={handleSearchSubmit}
+          role="search"
+          aria-label="Buscar usuarios"
+        >
           <input
-            type="text"
+            type="search"
             placeholder="Buscar por email..."
+            aria-label="Buscar por email"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
           <select
+            aria-label="Filtrar por rol"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
           >
@@ -238,13 +245,19 @@ export default function AdminDashboard({ apiUrl }) {
         </form>
       </div>
 
-      {loading && <p>Cargando usuarios...</p>}
-      {error && <div className="admin-error">{error}</div>}
-      {actionError && <div className="admin-error">{actionError}</div>}
+      <div role="status">{loading && <p>Cargando usuarios...</p>}</div>
+      <div role="alert">
+        {error && <div className="admin-error">{error}</div>}
+        {actionError && <div className="admin-error">{actionError}</div>}
+      </div>
 
       {!loading && !error && (
         <div className="admin-table-wrapper">
           <table className="admin-table">
+            <caption className="visually-hidden">
+              Usuarios del sistema. Las columnas Puntos y Completados se
+              pueden ordenar.
+            </caption>
             <thead>
               <tr>
                 <th>Email</th>
@@ -257,18 +270,16 @@ export default function AdminDashboard({ apiUrl }) {
                   <th
                     key={campo}
                     className="admin-th-sortable"
-                    onClick={() => alternarOrden(campo)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        alternarOrden(campo);
-                      }
-                    }}
-                    tabIndex={0}
-                    title={`Ordenar por ${titulo.toLowerCase()}`}
                     aria-sort={ariaSortDe(campo)}
                   >
-                    {titulo} {flechaOrden(campo)}
+                    <button
+                      type="button"
+                      className="a11y-sort-btn"
+                      onClick={() => alternarOrden(campo)}
+                      title={`Ordenar por ${titulo.toLowerCase()}`}
+                    >
+                      {titulo} <span aria-hidden="true">{flechaOrden(campo)}</span>
+                    </button>
                   </th>
                 ))}
                 <th>Último acceso</th>
@@ -284,6 +295,7 @@ export default function AdminDashboard({ apiUrl }) {
                       <span className="admin-role-badge admin">Admin</span>
                     ) : (
                       <select
+                        aria-label={`Rol de ${u.email}`}
                         value={u.role}
                         onChange={(e) => handleRoleChange(u, e.target.value)}
                       >
@@ -305,10 +317,14 @@ export default function AdminDashboard({ apiUrl }) {
                             </span>
                           </div>
                         ) : (
-                          <span className="admin-unassigned">-</span>
+                          <span className="admin-unassigned">
+                            <span aria-hidden="true">-</span>
+                            <span className="visually-hidden">Sin comisión</span>
+                          </span>
                         )}
                         <div style={{ marginTop: "8px", fontSize: "0.9em" }}>
                           <select
+                            aria-label={`Comisión de ${u.email}`}
                             value={u.class_id || ""}
                             onChange={(e) =>
                               handleClassChange(u, e.target.value)
@@ -353,8 +369,10 @@ export default function AdminDashboard({ apiUrl }) {
                   <td>
                     {u.role !== "admin" && (
                       <button
+                        type="button"
                         className="btn btn-outline-danger btn-sm"
                         onClick={() => handleDelete(u)}
+                        aria-label={`Eliminar a ${u.email}`}
                       >
                         Eliminar
                       </button>
@@ -373,7 +391,7 @@ export default function AdminDashboard({ apiUrl }) {
           </table>
 
           <div className="admin-pagination">
-            <span className="admin-pagination-info">
+            <span className="admin-pagination-info" role="status">
               {total > 0
                 ? `Mostrando ${(page - 1) * perPage + 1}–${Math.min(
                     page * perPage,
@@ -381,7 +399,7 @@ export default function AdminDashboard({ apiUrl }) {
                   )} de ${total}`
                 : "Sin resultados"}
             </span>
-            <div className="admin-pagination-controls">
+            <nav className="admin-pagination-controls" aria-label="Paginación de usuarios">
               <label>
                 Por página:{" "}
                 <select
@@ -396,23 +414,25 @@ export default function AdminDashboard({ apiUrl }) {
                 </select>
               </label>
               <button
+                type="button"
                 className="btn btn-outline-secondary btn-sm"
                 onClick={() => goToPage(page - 1)}
                 disabled={page <= 1 || loading}
               >
-                ← Anterior
+                <span aria-hidden="true">← </span>Anterior
               </button>
               <span className="admin-pagination-page">
                 Página {page} de {Math.max(1, totalPages)}
               </span>
               <button
+                type="button"
                 className="btn btn-outline-secondary btn-sm"
                 onClick={() => goToPage(page + 1)}
                 disabled={page >= totalPages || loading}
               >
-                Siguiente →
+                Siguiente<span aria-hidden="true"> →</span>
               </button>
-            </div>
+            </nav>
           </div>
         </div>
       )}

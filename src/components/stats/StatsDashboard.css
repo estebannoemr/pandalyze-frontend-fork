@@ -16,7 +16,7 @@
 
 .stats-header h2 {
   margin: 0;
-  color: #0d6efd;
+  color: #0a58ca;
   font-weight: 700;
   flex-grow: 0;
 }
@@ -78,7 +78,7 @@
 .stats-summary-value {
   font-size: 2rem;
   font-weight: 700;
-  color: #0d6efd;
+  color: #0a58ca;
 }
 
 .stats-summary-label {

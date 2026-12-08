@@ -18,7 +18,7 @@
 
 .admin-header h2 {
   margin: 0;
-  color: #0d6efd;
+  color: #0a58ca;
 }
 
 .admin-search {
@@ -65,7 +65,7 @@
 .admin-table th {
   background: #f5f8fb;
   font-weight: 600;
-  color: #0d6efd;
+  color: #0a58ca;
 }
 
 .admin-table select {
@@ -94,7 +94,7 @@
   font-weight: bold;
   letter-spacing: 2px;
   background: #e7f1ff;
-  color: #0d6efd;
+  color: #0a58ca;
   padding: 3px 8px;
   border-radius: 6px;
   font-size: 0.9rem;
@@ -123,7 +123,7 @@
 }
 
 .admin-unassigned {
-  color: #999;
+  color: #5c636a;
   font-style: italic;
 }
 
